@@ -1,0 +1,19 @@
+name: DisabledEnchants
+version: '${project.version}'
+main: com.mrfloris.disabledenchants.DisabledEnchantsPlugin
+api-version: '26.2'
+description: Configurable server enchantment restrictions for Paper.
+author: mrfloris
+website: https://github.com/mrfloris/DisabledEnchants
+softdepend: [CMI, CMILib]
+commands:
+  disabledenchants:
+    description: View disabled enchantments or administer the server policy.
+    aliases: [denchants]
+    usage: /disabledenchants
+# The command intentionally has no permission field: ordinary players must get
+# the custom disclosure-aware response. All admin routes check the permission.
+permissions:
+  disabledenchants.admin:
+    description: List, enable, disable, reload and clean enchantments.
+    default: op

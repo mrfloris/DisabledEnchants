@@ -1,0 +1,10 @@
+/target/
+/.scratch/
+/.idea/
+*.iml
+.DS_Store
+*.log
+__pycache__/
+*.py[cod]
+__pycache__/
+*.pyc

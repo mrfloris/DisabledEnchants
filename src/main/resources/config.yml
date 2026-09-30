@@ -1,0 +1,45 @@
+# DisabledEnchants, Paper 26.2 / 26.3, Java 25. Changes via commands are saved here.
+# Built-in or datapack enchantment keys, e.g. minecraft:mending or custom:my_enchant.
+# Empty list [] allows every enchantment. No gameplay bypass permission exists.
+disabled-enchantments:
+  - minecraft:mending
+  - minecraft:frost_walker
+
+# False hides the disabled list in all messages to ordinary players.
+disclose-to-players: true
+
+anvil:
+  # STRIP: allow the vanilla merge, remove disabled enchants from its result.
+  # BLOCK: reject the entire operation if either input/result has a disabled enchant.
+  # ALLOW: do not filter this source (existing-items STRIP may still remove it).
+  mode: STRIP
+  # Applies to locationless anvils, including standard virtual /cmi anvil views.
+  # No command-name interception: aliases and other virtual anvils share this policy.
+  virtual-mode: STRIP
+
+sources:
+  # true exempts that acquisition source; false filters disabled enchantments.
+  # For persistent exemptions also use existing-items.mode: KEEP.
+  allow-villager-trading: false
+  # REMOVE hides contaminated offers; STRIP removes forbidden enchants from output,
+  # keeping the original price, uses, experience and discounts (no reroll).
+  villager-trade-mode: REMOVE
+  allow-loot-table-rewards: false
+  allow-enchanting-books: false
+  allow-enchanting-items: false
+  allow-fishing-rewards: false
+  allow-mob-drops: false
+  # Includes crafting, smithing and grindstone outputs.
+  allow-crafting: false
+
+existing-items:
+  # STRIP permanently cleans recognized books/equipment, even for admins.
+  # KEEP preserves existing items; acquisition and anvil filters still apply.
+  # Re-enabling an enchantment cannot restore enchantments already removed.
+  mode: STRIP
+  scan-open-containers: true
+  # Periodic online-player sweep; join/hold/use/inventory events also trigger checks.
+  scan-interval-ticks: 100
+  players-per-tick: 10
+  # Bundle and block-container recursion limit, 1-32. Deeper contents are skipped.
+  max-nested-depth: 16
