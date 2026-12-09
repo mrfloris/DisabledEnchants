@@ -1,5 +1,6 @@
 /target/
 /.scratch/
+/Paper-26.4/
 /.idea/
 *.iml
 .DS_Store

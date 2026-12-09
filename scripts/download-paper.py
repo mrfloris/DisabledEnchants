@@ -11,15 +11,17 @@ import urllib.parse
 import urllib.request
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("version", choices=("26.2", "26.3"))
-parser.add_argument("build", nargs="?", type=int, help="Defaults to 129 for 26.2 and 140 for 26.3")
+default_builds = {"26.2": 129, "26.3": 140, "26.4": 53}
+parser.add_argument("version", choices=default_builds)
+parser.add_argument("build", nargs="?", type=int, help="Defaults to 129 for 26.2, 140 for 26.3, and 53 for 26.4")
 parser.add_argument("--allow-beta", action="store_true", help="Explicitly permit a beta build for isolated compatibility testing")
+parser.add_argument("--allow-alpha", action="store_true", help="Explicitly permit an alpha build for isolated compatibility testing")
 args = parser.parse_args()
-build = args.build if args.build is not None else {"26.2": 129, "26.3": 140}[args.version]
+build = args.build if args.build is not None else default_builds[args.version]
 if build < 1:
     parser.error("build must be positive")
 
-user_agent = "DisabledEnchants-test-helper/1.0.0 (https://github.com/mrfloris/DisabledEnchants)"
+user_agent = "DisabledEnchants-test-helper/1.1.0 (https://github.com/mrfloris/DisabledEnchants)"
 metadata_url = f"https://fill.papermc.io/v3/projects/paper/versions/{args.version}/builds/{build}"
 request = urllib.request.Request(metadata_url, headers={"User-Agent": user_agent})
 with urllib.request.urlopen(request, timeout=30) as response:
@@ -27,8 +29,12 @@ with urllib.request.urlopen(request, timeout=30) as response:
 if metadata["id"] != build:
     raise SystemExit("Official metadata returned a different build")
 channel = metadata["channel"]
-if channel != "STABLE" and not (channel == "BETA" and args.allow_beta):
-    raise SystemExit(f"Build channel is {channel}; use --allow-beta only for an isolated beta test")
+if channel == "BETA" and not args.allow_beta:
+    raise SystemExit("Build channel is BETA. Pass --allow-beta for an isolated beta test.")
+if channel == "ALPHA" and not args.allow_alpha:
+    raise SystemExit("Build channel is ALPHA. Pass --allow-alpha for an isolated alpha test.")
+if channel not in {"STABLE", "BETA", "ALPHA"}:
+    raise SystemExit(f"Unsupported build channel: {channel}")
 download = metadata["downloads"]["server:default"]
 checksum = download["checksums"]["sha256"]
 if not re.fullmatch(r"[0-9a-f]{64}", checksum):
@@ -37,7 +43,8 @@ url = urllib.parse.urlsplit(download["url"])
 if url.scheme != "https" or url.hostname != "fill-data.papermc.io":
     raise SystemExit("Official metadata contains an unexpected download host")
 
-cache = pathlib.Path(__file__).resolve().parent.parent / ".scratch" / "paper"
+root = pathlib.Path(__file__).resolve().parent.parent
+cache = root / "Paper-26.4" if args.version == "26.4" else root / ".scratch" / "paper"
 cache.mkdir(parents=True, exist_ok=True)
 destination = cache / f"paper-{args.version}-{build}.jar"
 

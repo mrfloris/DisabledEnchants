@@ -1,16 +1,16 @@
 # DisabledEnchants
 
-A standalone Java 25 plugin for **Paper 26.2 and 26.3**. Disable enchantments by registry key, control where they can be obtained, and choose how existing items and anvil operations are handled. No NMS, reflection, external identity lookups, database, or required third-party plugin.
+A standalone Java 25 plugin for **Paper 26.4**. Disable enchantments by registry key, control where they can be obtained, and choose how existing items and anvil operations are handled. No NMS, reflection, external identity lookups, database, or required third-party plugin.
 
 The default configuration disables **Mending** and **Frost Walker**. It removes those enchantments from recognized books and equipment, filters acquisition sources, and strips them from anvil results. Operators follow the same gameplay restrictions as everyone else.
 
-Paper 26.3 is currently a **beta** release. The pinned compatibility targets are Paper **26.2 build 129 stable** and **26.3 build 140 beta**, checked on September 30, 2026. Future Paper builds should be verified before use.
+DisabledEnchants **1.1.0-alpha.1** targets Paper **26.4 build 53** for early alpha testing. Test later Paper builds on staging before upgrading. DisabledEnchants **1.0.0** targets Paper 26.2 and 26.3. [Paper downloads](https://papermc.io/downloads/paper)
 
 ## Installation
 
-1. Use Paper 26.2 or 26.3 with Java 25 or newer.
-2. Download `DisabledEnchants-1.0.0.jar` from [GitHub Releases](https://github.com/mrfloris/DisabledEnchants/releases), or compile it below.
-3. Stop the server, place the JAR in `plugins/`, and start the server normally.
+1. Use Paper 26.4 build 53 with Java 25 or newer on a staging server.
+2. Download `DisabledEnchants-1.1.0-alpha.1.jar` from [GitHub Releases](https://github.com/mrfloris/DisabledEnchants/releases), or compile it below.
+3. Stop the server, remove any previous DisabledEnchants JAR from `plugins/`, place the new JAR there, and start the server.
 4. Wait for `Policy ready. Disabled enchantments: ...` in the console.
 5. Edit `plugins/DisabledEnchants/config.yml` and `messages.yml`, then run `/disabledenchants reload`.
 
@@ -166,40 +166,36 @@ You can use MiniMessage decorations, gradients and colors. Legacy `&` colors and
 
 ## Compile and verify
 
-Requirements: **JDK 25+**, **Maven 3.9+**, and network access to Maven Central and Paper's Maven repository.
+Install **Oracle JDK 25** for Maven and compilation, **Oracle JDK 27** for tests and the local Paper smoke server, and **Maven 3.9+**. Dependency resolution needs access to Maven Central and Paper's Maven repository.
 
 ```sh
 git clone https://github.com/mrfloris/DisabledEnchants.git
 cd DisabledEnchants
-mvn --batch-mode --no-transfer-progress clean verify
+./scripts/build.sh
 ```
 
-Install `target/DisabledEnchants-1.0.0.jar`. Paper and Adventure are provided by the server and are not bundled into the plugin. Tests and runtime probes are excluded from the production JAR.
+The build produces `target/DisabledEnchants-1.1.0-alpha.1.jar` with Java 25 bytecode and runs the test suite on Oracle JDK 27. Paper and Adventure are provided by the server. Tests and runtime probes are excluded from the production JAR.
 
-Compile and test against the second pinned API:
+On macOS, the scripts resolve installed JDK homes at invocation time with `/usr/libexec/java_home -F -v 25` and `/usr/libexec/java_home -F -v 27`. Set `DISABLED_ENCHANTS_BUILD_JAVA_HOME` or `DISABLED_ENCHANTS_TEST_JAVA_HOME` to select an installed Oracle JDK explicitly. The scripts validate the vendor and major version of each selected JDK.
 
-```sh
-mvn --batch-mode --no-transfer-progress -Dpaper.version=26.3.build.140-beta clean verify
-```
-
-The GitHub Actions matrix verifies both pinned APIs and uploads JAR artifacts. The release JAR is compiled against the older 26.2 API so the same artifact can load on both server versions. Review current docs, deprecations and server defaults whenever changing the pinned builds.
-
-Release verification on September 30, 2026: **11 unit tests passed against each pinned API**, and the **same 26.2-built JAR passed 122 runtime assertions on each isolated server**, including clean startup and shutdown. Runtime checks use real server items, registries and event dispatch with player/inventory fixtures; they cover metadata preservation, nested containers, source filtering, permission and disclosure behavior, persistence/reload, alternate anvil extraction paths, stale results and unchanged transaction resources. CMI itself and connected-client interactions were not installed in these fixtures.
+The build and GitHub Actions use the pinned Paper API `26.4.build.53-alpha`. Review current docs, deprecations and server defaults whenever changing the pinned build.
 
 For repeatable isolated runtime verification, use the included runner after reviewing and accepting the [Minecraft EULA](https://aka.ms/MinecraftEULA):
 
 ```sh
-python3 scripts/download-paper.py 26.2 129
-python3 scripts/download-paper.py 26.3 140 --allow-beta
-ACCEPT_MINECRAFT_EULA=true ./scripts/smoke-test.sh .scratch/paper/paper-26.2-129.jar
-ACCEPT_MINECRAFT_EULA=true ./scripts/smoke-test.sh .scratch/paper/paper-26.3-140.jar
+python3 scripts/download-paper.py 26.4 53 --allow-alpha
+ACCEPT_MINECRAFT_EULA=true ./scripts/smoke-test.sh Paper-26.4/paper-26.4-53.jar
 ```
 
-The download helper verifies official Paper builds against their SHA-256 checksums. The runner starts temporary localhost servers under ignored `.scratch/`, packages a separate test-only probe to exercise real Paper items, metadata, containers and event fixtures, then stops each server. It requires Python 3 and a completed `mvn verify` build, and does not use an existing server or world. The optional second argument selects a different plugin JAR. Passing automated probes does not replace testing your installed CMI build, client actions and third-party plugin stack on a staging server.
+The download helper verifies the official Paper JAR against its published SHA-256 checksum. The smoke runner requires Python 3 and a completed `./scripts/build.sh` run. It creates a fresh localhost server fixture under the ignored `Paper-26.4/` folder and checks startup and shutdown. The optional second argument selects a different plugin JAR.
+
+The test-only probe uses real server items, registries and event dispatch with player and inventory fixtures. It covers metadata preservation, nested containers, source filtering, permission and disclosure behavior, persistence and reload, alternate anvil extraction paths, stale results and unchanged transaction resources. Test your installed CMI build, connected-client interactions and third-party plugin stack separately on staging.
+
+Release verification on December 9, 2026 passed all 11 unit tests and 122 runtime assertions on Paper 26.4 build 53, including clean startup and shutdown.
 
 Before live deployment, exercise normal/shift/number-key/offhand/double-click/drop/creative anvil paths, full inventories, rapid clicks, reconnects, death and world changes, plugin shutdown, restart, mixed enchantments, component-heavy items, bundles/shulkers and the intended CMI anvil command. Verify allowed-source exemptions with both `KEEP` and `STRIP`, then confirm disclosure settings with a non-operator account.
 
-Development discovery starts with the live [PaperMC documentation index](https://docs.papermc.io/llms.txt); exact APIs are checked against [Paper 26.2 Javadocs](https://jd.papermc.io/paper/26.2/) and [Paper 26.3 Javadocs](https://jd.papermc.io/paper/26.3/). The index is not copied into this repository.
+Use the live documentation index to find current Paper guides and the 26.4 Javadocs to check API behavior. [PaperMC documentation index](https://docs.papermc.io/llms.txt) · [Paper 26.4 Javadocs](https://jd.papermc.io/paper/26.4/)
 
 ## License
 

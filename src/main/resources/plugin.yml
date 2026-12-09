@@ -1,7 +1,7 @@
 name: DisabledEnchants
 version: '${project.version}'
 main: com.mrfloris.disabledenchants.DisabledEnchantsPlugin
-api-version: '26.2'
+api-version: '26.4'
 description: Configurable server enchantment restrictions for Paper.
 author: mrfloris
 website: https://github.com/mrfloris/DisabledEnchants

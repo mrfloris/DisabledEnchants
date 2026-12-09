@@ -1,0 +1,6 @@
+# DisabledEnchants
+
+- Build with `./scripts/build.sh` and Maven 3.9 or newer. It validates installed Oracle JDK 25 for Maven and compilation and Oracle JDK 27 for forked tests. Both source sets target Java 25 bytecode. On macOS, the script resolves the JDKs on every invocation using `/usr/libexec/java_home -F -v`. Use `DISABLED_ENCHANTS_BUILD_JAVA_HOME` and `DISABLED_ENCHANTS_TEST_JAVA_HOME` to select explicitly installed homes. The build does not download JDKs.
+- Start Paper API research with the [live PaperMC documentation index](https://docs.papermc.io/llms.txt) and confirm behavior in the [Paper 26.4 API Javadocs](https://jd.papermc.io/paper/26.4/). The pinned target is Paper 26.4 build 53 alpha.
+- Use `python3 scripts/download-paper.py 26.4 53 --allow-alpha` for the checksum-verified server JAR. After accepting the Minecraft EULA, run `ACCEPT_MINECRAFT_EULA=true ./scripts/smoke-test.sh Paper-26.4/paper-26.4-53.jar`. The runner creates a fresh localhost fixture under `Paper-26.4/` and uses the same validated Oracle JDK 27 selection as the tests.
+- The runtime harness covers the plugin on an isolated Paper server with test fixtures. Connected clients and the installed CMI stack require separate staging verification.
