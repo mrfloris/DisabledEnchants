@@ -20,13 +20,46 @@ jobs:
           - 26.3.build.140-beta
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Install Oracle JDK 27 for tests
+        id: java27
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
         with:
-          distribution: temurin
+          distribution: oracle
+          java-version: '27'
+          check-latest: true
+          set-default: false
+      - name: Install Oracle JDK 25 for Maven and compilation
+        id: java25
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        with:
+          distribution: oracle
           java-version: '25'
+          check-latest: true
           cache: maven
+      - name: Verify Oracle compiler and test JDKs
+        env:
+          ONE_MB_BUILD_JAVA_HOME: ${{ steps.java25.outputs.path }}
+          ONE_MB_TEST_JAVA_HOME: ${{ steps.java27.outputs.path }}
+        run: |
+          verify_jdk() {
+            local home="$1" major="$2" settings
+            settings=$("$home/bin/java" -XshowSettings:properties -version 2>&1)
+            grep -Eq "^[[:space:]]*java.specification.version = $major$" <<< "$settings"
+            grep -Eq '^[[:space:]]*java.vendor = Oracle Corporation$' <<< "$settings"
+            "$home/bin/java" --version
+            "$home/bin/javac" --version
+          }
+          verify_jdk "$ONE_MB_BUILD_JAVA_HOME" 25
+          verify_jdk "$ONE_MB_TEST_JAVA_HOME" 27
       - name: Compile and test
-        run: mvn --batch-mode --no-transfer-progress -Dpaper.version=${{ matrix.paper }} clean verify
+        env:
+          ONE_MB_TEST_JAVA_HOME: ${{ steps.java27.outputs.path }}
+        run: >-
+          mvn -V --batch-mode --no-transfer-progress -Dpaper.version=${{ matrix.paper }}
+          -Dmaven.compiler.release=25
+          -Djvm="$ONE_MB_TEST_JAVA_HOME/bin/java"
+          -DforkCount=1 -DskipTests=false -Dmaven.test.skip=false
+          clean verify
       - name: Upload plugin
         uses: actions/upload-artifact@v4
         with:
